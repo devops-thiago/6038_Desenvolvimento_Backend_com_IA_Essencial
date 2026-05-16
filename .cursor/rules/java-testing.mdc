@@ -1,0 +1,60 @@
+---
+description: Convenções de testes unitários (JUnit 5 + Mockito) e de integração (MockMvc + H2)
+globs: src/test/**/*.java
+alwaysApply: false
+---
+
+# Testes
+
+## Testes Unitários — JUnit 5 + Mockito
+Use para Services e classes isoladas. Mocke todas as dependências.
+
+```java
+@ExtendWith(MockitoExtension.class)
+class EventServiceTest {
+
+    @Mock
+    private EventRepository repository;
+
+    @InjectMocks
+    private EventService service;
+
+    @Test
+    void shouldThrowWhenEventNotFound() {
+        when(repository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(EventNotFoundException.class, () -> service.findById(1L));
+    }
+}
+```
+
+## Testes de Integração — MockMvc + H2
+Use para Controllers, subindo o contexto Spring completo com banco em memória.
+
+```java
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class EventControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void shouldReturn201WhenCreatingEvent() throws Exception {
+        mockMvc.perform(post("/events")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"titulo":"Java Day","descricao":"Meetup","dataHora":"2026-06-01T18:00:00"}
+                    """))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.titulo").value("Java Day"));
+    }
+}
+```
+
+## Regras
+- Nomes de métodos de teste em **inglês**, descritivos: `shouldReturnEventById`, `shouldReturn409WhenDuplicated`.
+- Perfil `test` com `application-test.yml` configurado para H2.
+- Nunca use banco real em testes — apenas H2 em memória.
+- Unitários não devem subir o contexto Spring (`@ExtendWith(MockitoExtension.class)` apenas).

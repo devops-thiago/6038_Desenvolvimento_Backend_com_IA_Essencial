@@ -1,0 +1,49 @@
+---
+description: Arquitetura, injeção de dependência, HTTP codes e configuração do projeto Spring Boot
+alwaysApply: true
+---
+
+# Arquitetura e Convenções Gerais
+
+## Camadas
+Siga estritamente a hierarquia: **Controller → Service → Repository**.
+- Controllers nunca acessam o Repository diretamente.
+- Services contêm toda a lógica de negócio.
+- Repositories estendem `JpaRepository` sem lógica adicional.
+
+## Injeção de Dependência
+Use **injeção por construtor** — nunca `@Autowired` em campo ou setter.
+
+```java
+// ✅ BOM
+@Service
+public class EventService {
+    private final EventRepository repository;
+
+    public EventService(EventRepository repository) {
+        this.repository = repository;
+    }
+}
+
+// ❌ RUIM
+@Autowired
+private EventRepository repository;
+```
+
+## Códigos HTTP Semânticos
+| Situação | Código |
+|----------|--------|
+| Criação bem-sucedida | `201 Created` |
+| Sem corpo na resposta | `204 No Content` |
+| Recurso não encontrado | `404 Not Found` |
+| Conflito (duplicado) | `409 Conflict` |
+| Erro de validação | `422 Unprocessable Entity` |
+
+## Tratamento de Erros
+Centralize com `@RestControllerAdvice`. Nunca trate exceções de negócio dentro do Controller.
+
+## Configuração
+Use `application.yml` — **nunca** `application.properties`.
+
+## Respostas
+Todas as respostas da API devem ser em **JSON**. Configure `produces = MediaType.APPLICATION_JSON_VALUE` quando necessário.

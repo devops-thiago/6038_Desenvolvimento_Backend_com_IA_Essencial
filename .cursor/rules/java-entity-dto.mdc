@@ -1,0 +1,78 @@
+---
+description: Convenções de entidades JPA, DTOs como Records, nomenclatura e validação
+globs: src/**/*.java
+alwaysApply: false
+---
+
+# Entidades, DTOs e Nomenclatura
+
+## Sem Lombok
+Não use Lombok em nenhuma classe. Use Records para DTOs e construtores explícitos nas entidades.
+
+## DTOs como Java Records
+```java
+// ✅ BOM — atributos em português no DTO
+public record EventRequest(
+    @NotBlank String titulo,
+    @NotBlank String descricao,
+    @NotNull  LocalDateTime dataHora
+) {}
+
+public record EventResponse(
+    Long id,
+    String titulo,
+    String descricao,
+    LocalDateTime dataHora
+) {}
+```
+
+## Entidades JPA
+Atributos da entidade em **inglês**, mapeados para colunas em **português** via `@Column`.
+Construtor explícito (sem Lombok).
+
+```java
+// ✅ BOM
+@Entity
+@Table(name = "eventos")
+public class Event {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "titulo", nullable = false)
+    private String title;
+
+    @Column(name = "descricao")
+    private String description;
+
+    @Column(name = "data_hora", nullable = false)
+    private LocalDateTime dateTime;
+
+    protected Event() {}
+
+    public Event(String title, String description, LocalDateTime dateTime) {
+        this.title = title;
+        this.description = description;
+        this.dateTime = dateTime;
+    }
+
+    // getters apenas — sem setters em entidades imutáveis
+}
+```
+
+## Nomenclatura
+| Elemento | Idioma | Exemplo |
+|----------|--------|---------|
+| Classes e métodos | Inglês | `EventService`, `findById` |
+| Atributos de entidade | Inglês | `title`, `dateTime` |
+| Colunas do banco | Português | `titulo`, `data_hora` |
+| Campos de DTO (entrada/saída) | Português | `titulo`, `descricao`, `dataHora` |
+
+## Validação
+Anote os campos do Record de entrada com Bean Validation e use `@Valid` no Controller:
+
+```java
+@PostMapping
+public ResponseEntity<EventResponse> create(@RequestBody @Valid EventRequest request) { ... }
+```
