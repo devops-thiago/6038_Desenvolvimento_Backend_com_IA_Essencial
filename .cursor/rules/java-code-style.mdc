@@ -1,0 +1,62 @@
+---
+description: Java code style — Records for DTOs, constructor injection, explicit constructors on entities
+globs: **/*.java
+alwaysApply: false
+---
+
+# Java Code Style
+
+## No Lombok — ever
+Never use `@Data`, `@Getter`, `@Setter`, `@Builder`, `@RequiredArgsConstructor`, or any Lombok annotation.
+
+## DTOs as Java Records
+```java
+// ✅ GOOD
+public record EventRequest(
+    @NotBlank String titulo,
+    @NotBlank String descricao,
+    @NotNull @Future LocalDateTime dataHora,
+    @NotBlank String local
+) {}
+
+public record EventResponse(Long id, String titulo, String descricao, LocalDateTime dataHora) {}
+
+// ❌ BAD — class with getters/setters
+public class EventRequest { private String titulo; public String getTitulo() {...} }
+```
+
+## Entities — explicit constructors, no Records
+```java
+@Entity
+@Table(name = "events")
+public class Event {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "titulo", nullable = false)
+    private String title;
+
+    public Event() {}  // required by JPA
+
+    public Event(String title, ...) { this.title = title; ... }
+
+    // manual getters only — no setters unless strictly needed
+}
+```
+
+## Dependency Injection — constructor only
+```java
+// ✅ GOOD
+@Service
+public class EventService {
+    private final EventRepository repository;
+
+    public EventService(EventRepository repository) {
+        this.repository = repository;
+    }
+}
+
+// ❌ BAD
+@Autowired
+private EventRepository repository;
+```

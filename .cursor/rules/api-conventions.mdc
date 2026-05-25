@@ -1,0 +1,68 @@
+---
+description: REST API conventions — HTTP status codes, validation, error handling
+globs: **/*.java
+alwaysApply: false
+---
+
+# REST API Conventions
+
+## HTTP Status Codes
+| Situation | Code |
+|---|---|
+| Resource created | `201 Created` |
+| Successful with no body | `204 No Content` |
+| Resource not found | `404 Not Found` |
+| Duplicate / conflict | `409 Conflict` |
+| Validation error | `422 Unprocessable Entity` |
+| Generic success | `200 OK` |
+
+```java
+// ✅ GOOD
+@PostMapping
+public ResponseEntity<EventResponse> create(@Valid @RequestBody EventRequest request) {
+    return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
+}
+
+@DeleteMapping("/{id}")
+public ResponseEntity<Void> delete(@PathVariable Long id) {
+    service.delete(id);
+    return ResponseEntity.noContent().build();
+}
+```
+
+## Validation
+Always use `@Valid` on `@RequestBody`. Annotate Record components with Bean Validation constraints.
+
+```java
+public record EventRequest(
+    @NotBlank String titulo,
+    @Future @NotNull LocalDateTime dataHora
+) {}
+```
+
+## Centralized Error Handling
+Use a single `@RestControllerAdvice` class — never catch exceptions in controllers.
+
+```java
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(EventNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNotFound(EventNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+            .body(new ErrorResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
+        String msg = ex.getBindingResult().getFieldErrors().stream()
+            .map(e -> e.getField() + ": " + e.getDefaultMessage())
+            .collect(Collectors.joining(", "));
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+            .body(new ErrorResponse(msg));
+    }
+}
+```
+
+## Response Format
+All responses must be JSON. Never return plain strings from controllers.

@@ -1,0 +1,34 @@
+---
+description: Project stack, architecture layers, and configuration conventions
+alwaysApply: true
+---
+
+# Events API — Project Stack & Architecture
+
+## Stack
+- Java 21 + Spring Boot 3.4 + Spring Data JPA + MySQL
+- Tests: JUnit 5 + Mockito (unit) | MockMvc + H2 (integration)
+- **No Lombok anywhere in the project**
+- Configuration via `application.yml` — never `application.properties`
+
+## Layered Architecture
+```
+Controller → Service → Repository
+```
+- Controllers handle HTTP only — no business logic
+- Services own all business rules and transactions
+- Repositories extend `JpaRepository` — no custom queries unless necessary
+
+## Naming
+- Class names and method names: **English**
+- Domain attribute names in DTOs (request/response): **Portuguese** (`titulo`, `descricao`, `dataHora`, `local`)
+- Entity fields: **English**, mapped to Portuguese columns via `@Column(name = "...")`
+
+```java
+// ✅ Entity field in English → column in Portuguese
+@Column(name = "titulo", nullable = false)
+private String title;
+
+// ✅ DTO attribute in Portuguese
+public record EventRequest(@NotBlank String titulo, @NotBlank String descricao) {}
+```
